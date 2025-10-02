@@ -1,0 +1,34 @@
+# Customer Financial Behavior Analysis Tool
+
+## Overview
+A Persian (Farsi) language web application for analyzing customer financial behavior based on bank statement data. This is a single-page HTML application that provides comprehensive financial analysis tools.
+
+## Project Type
+- **Frontend**: Static HTML/CSS/JavaScript application
+- **Language**: Persian/Farsi interface
+- **No Backend**: Pure client-side application
+
+## Features
+- 📁 Excel/CSV file upload for bank statements
+- 🏷️ Smart transaction categorization
+- 💚 Financial health scoring
+- 📈 Time series analysis and trends
+- 🔍 Anomaly detection
+- 📊 Predictive analytics
+- 💡 AI-powered insights
+
+## Technical Stack
+- HTML5
+- Tailwind CSS (via CDN)
+- Chart.js (via CDN)
+- Vanilla JavaScript
+
+## Structure
+- `index.html` - Main application file (single-page app)
+
+## Development
+The application runs as a static website on port 5000 using Python's built-in HTTP server.
+
+## Recent Changes
+- 2025-10-02: Initial import from GitHub
+- 2025-10-02: Renamed main file to index.html for web serving
