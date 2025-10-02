@@ -32,3 +32,12 @@ The application runs as a static website on port 5000 using Python's built-in HT
 ## Recent Changes
 - 2025-10-02: Initial import from GitHub
 - 2025-10-02: Renamed main file to index.html for web serving
+- 2025-10-02: Enhanced with comprehensive professional analysis features:
+  - ✅ Added XLSX library (SheetJS) for real Excel/CSV file parsing
+  - ✅ Implemented monthly and weekly financial behavior analysis
+  - ✅ Added top recipients analysis (who received most withdrawals)
+  - ✅ Added top sources analysis (who sent most deposits)
+  - ✅ Created 9 professional financial insights with automatic calculations
+  - ✅ Fixed sample file download functionality
+  - ✅ Enhanced UI with comprehensive analysis section
+  - ✅ Added interactive charts for all analysis categories

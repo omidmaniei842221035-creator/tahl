@@ -6,6 +6,7 @@
     <title>تحلیل رفتاری مالی مشتری بانک</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
         body {
             box-sizing: border-box;
@@ -104,6 +105,71 @@
                 </div>
             </div>
         </div>
+
+        <!-- Comprehensive Professional Analysis Section -->
+        <div class="bg-white rounded-lg card-shadow p-6 mb-8" id="comprehensiveAnalysis" style="display:none;">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">📊 تحلیل جامع حرفه‌ای</h2>
+            
+            <!-- Monthly & Weekly Analysis -->
+            <div class="bg-gradient-to-r from-blue-50 to-indigo-100 p-6 rounded-lg mb-6">
+                <h3 class="text-xl font-bold text-indigo-800 mb-4">📅 تحلیل رفتار مالی دوره‌ای</h3>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <!-- Monthly Behavior -->
+                    <div class="bg-white p-4 rounded-lg shadow">
+                        <h4 class="font-semibold text-gray-800 mb-3">📊 رفتار ماهیانه</h4>
+                        <div id="monthlyBehaviorContent" class="space-y-2 text-sm"></div>
+                    </div>
+                    
+                    <!-- Weekly Behavior -->
+                    <div class="bg-white p-4 rounded-lg shadow">
+                        <h4 class="font-semibold text-gray-800 mb-3">📈 رفتار هفتگی</h4>
+                        <div id="weeklyBehaviorContent" class="space-y-2 text-sm"></div>
+                    </div>
+                </div>
+                
+                <!-- Monthly Comparison Chart -->
+                <div class="bg-white p-4 rounded-lg shadow">
+                    <h4 class="font-semibold text-gray-800 mb-3">مقایسه ماه به ماه</h4>
+                    <canvas id="monthlyComparisonChart" height="80"></canvas>
+                </div>
+            </div>
+            
+            <!-- Top Recipients Analysis -->
+            <div class="bg-gradient-to-r from-red-50 to-pink-100 p-6 rounded-lg mb-6">
+                <h3 class="text-xl font-bold text-red-800 mb-4">💸 بیشترین برداشت‌ها (دریافت‌کنندگان)</h3>
+                <p class="text-sm text-gray-600 mb-4">افرادی که بیشترین مبلغ را از شما دریافت کرده‌اند</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div id="topRecipientsContent" class="space-y-3"></div>
+                    <div class="bg-white p-4 rounded-lg shadow">
+                        <h4 class="font-semibold text-gray-800 mb-3">نمودار توزیع برداشت‌ها</h4>
+                        <canvas id="recipientsChart" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Top Sources Analysis -->
+            <div class="bg-gradient-to-r from-green-50 to-emerald-100 p-6 rounded-lg mb-6">
+                <h3 class="text-xl font-bold text-green-800 mb-4">💰 بیشترین واریزها (منابع درآمد)</h3>
+                <p class="text-sm text-gray-600 mb-4">افرادی که بیشترین مبلغ را به شما واریز کرده‌اند</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div id="topSourcesContent" class="space-y-3"></div>
+                    <div class="bg-white p-4 rounded-lg shadow">
+                        <h4 class="font-semibold text-gray-800 mb-3">نمودار توزیع واریزها</h4>
+                        <canvas id="sourcesChart" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Professional Insights -->
+            <div class="bg-gradient-to-r from-purple-50 to-violet-100 p-6 rounded-lg">
+                <h3 class="text-xl font-bold text-purple-800 mb-4">🎯 تحلیل‌های حرفه‌ای</h3>
+                <div id="professionalInsights" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+        </div>
+
 
         <!-- Transaction Categorization Section -->
         <div class="bg-white rounded-lg card-shadow p-6 mb-8" id="categorizationSection">
@@ -1454,16 +1520,452 @@
             }, 1000);
         }
 
-        function processExcelData(file) {
-            const sampleData = generateSampleTransactionData();
-            excelData = sampleData;
+                function processExcelData(file) {
+            const reader = new FileReader();
             
-            analysisResults = analyzeTransactionData(sampleData);
-            const categorizedData = categorizeTransactions(sampleData);
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+                    
+                    const transactions = parseTransactions(jsonData);
+                    
+                    if (transactions.length === 0) {
+                        alert('⚠️ فایل خالی است یا فرمت صحیح نیست!');
+                        return;
+                    }
+                    
+                    excelData = transactions;
+                    analysisResults = analyzeTransactionData(transactions);
+                    const categorizedData = categorizeTransactions(transactions);
+                    
+                    updateCategorizationUI(categorizedData);
+                    displayComprehensiveAnalysis(transactions);
+                    
+                    document.getElementById('comprehensiveAnalysis').style.display = 'block';
+                    
+                    alert('✅ فایل اکسل با موفقیت پردازش شد!\n\n📊 تحلیل جامع انجام شده:\n• ' + transactions.length + ' تراکنش پردازش شد\n• تحلیل رفتار ماهیانه و هفتگی\n• شناسایی بیشترین دریافت‌کنندگان\n• شناسایی بیشترین منابع درآمد\n• تحلیل‌های حرفه‌ای آماده است\n\n🎯 مشاهده نتایج در بخش "تحلیل جامع حرفه‌ای"');
+                } catch (error) {
+                    console.error('Error processing Excel:', error);
+                    alert('❌ خطا در پردازش فایل!\n\nلطفاً اطمینان حاصل کنید که:\n• فایل Excel یا CSV معتبر است\n• فرمت ستون‌ها صحیح است (ردیف، ساعت، تاریخ، شرح، واریز، برداشت، مانده)\n\n' + error.message);
+                }
+            };
             
-            updateCategorizationUI(categorizedData);
+            reader.readAsArrayBuffer(file);
+        }
+        
+        function parseTransactions(jsonData) {
+            const transactions = [];
             
-            alert('✅ فایل اکسل با موفقیت پردازش شد!\n\n📊 تحلیل انجام شده:\n• ' + sampleData.length + ' تراکنش پردازش شد\n• دسته‌بندی خودکار انجام شد\n• الگوهای زمانی شناسایی شد\n• پیش‌بینی ماه آینده محاسبه شد\n• تشخیص ناهنجاری فعال شد\n\n🤖 سیستم هوش مصنوعی آماده تحلیل پیشرفته است!');
+            for (let i = 1; i < jsonData.length; i++) {
+                const row = jsonData[i];
+                if (!row || row.length < 7) continue;
+                
+                const rowNumber = row[0];
+                const time = row[1] || '';
+                const date = row[2] || '';
+                const description = row[3] || '';
+                const deposit = parseFloat(row[4]) || 0;
+                const withdrawal = parseFloat(row[5]) || 0;
+                const balance = parseFloat(row[6]) || 0;
+                
+                if (date && (deposit > 0 || withdrawal > 0)) {
+                    const dateParts = date.toString().split('/');
+                    const month = dateParts.length > 1 ? parseInt(dateParts[1]) : 1;
+                    const day = dateParts.length > 2 ? parseInt(dateParts[2]) : 1;
+                    const week = Math.ceil(day / 7);
+                    
+                    const timeParts = time.toString().split(':');
+                    const hour = timeParts.length > 0 ? parseInt(timeParts[0]) : 12;
+                    
+                    transactions.push({
+                        rowNumber: rowNumber,
+                        time: time,
+                        date: date,
+                        description: description,
+                        deposit: deposit,
+                        withdrawal: withdrawal,
+                        balance: balance,
+                        credit: deposit,
+                        debit: withdrawal,
+                        month: month,
+                        week: week,
+                        hour: hour,
+                        account: description
+                    });
+                }
+            }
+            
+            return transactions;
+        }
+        
+        function displayComprehensiveAnalysis(transactions) {
+            displayMonthlyWeeklyBehavior(transactions);
+            displayTopRecipients(transactions);
+            displayTopSources(transactions);
+            displayProfessionalInsights(transactions);
+        }
+        
+        function displayMonthlyWeeklyBehavior(transactions) {
+            const monthlyData = {};
+            const weeklyData = {};
+            
+            transactions.forEach(t => {
+                const month = t.month || 1;
+                const week = t.week || 1;
+                
+                if (!monthlyData[month]) {
+                    monthlyData[month] = { deposits: 0, withdrawals: 0, count: 0, balance: 0 };
+                }
+                if (!weeklyData[week]) {
+                    weeklyData[week] = { deposits: 0, withdrawals: 0, count: 0 };
+                }
+                
+                monthlyData[month].deposits += t.deposit || 0;
+                monthlyData[month].withdrawals += t.withdrawal || 0;
+                monthlyData[month].count += 1;
+                monthlyData[month].balance = t.balance || 0;
+                
+                weeklyData[week].deposits += t.deposit || 0;
+                weeklyData[week].withdrawals += t.withdrawal || 0;
+                weeklyData[week].count += 1;
+            });
+            
+            let monthlyHTML = '';
+            const monthNames = ['', 'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 
+                               'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
+            
+            Object.keys(monthlyData).sort((a, b) => a - b).forEach(month => {
+                const data = monthlyData[month];
+                const netFlow = data.deposits - data.withdrawals;
+                const flowClass = netFlow >= 0 ? 'text-green-600' : 'text-red-600';
+                const flowIcon = netFlow >= 0 ? '⬆️' : '⬇️';
+                
+                monthlyHTML += `
+                    <div class="border-r-4 ${netFlow >= 0 ? 'border-green-500' : 'border-red-500'} bg-gray-50 p-3 rounded">
+                        <div class="font-medium text-gray-800 mb-1">${monthNames[month] || 'ماه ' + month}</div>
+                        <div class="text-xs text-gray-600 space-y-1">
+                            <div>💚 واریزی: ${(data.deposits / 1000000).toFixed(1)}M</div>
+                            <div>💔 برداشتی: ${(data.withdrawals / 1000000).toFixed(1)}M</div>
+                            <div class="${flowClass}">${flowIcon} خالص: ${(netFlow / 1000000).toFixed(1)}M</div>
+                            <div>📊 تعداد: ${data.count} تراکنش</div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            let weeklyHTML = '';
+            Object.keys(weeklyData).sort((a, b) => a - b).forEach(week => {
+                const data = weeklyData[week];
+                const netFlow = data.deposits - data.withdrawals;
+                const flowClass = netFlow >= 0 ? 'text-green-600' : 'text-red-600';
+                
+                weeklyHTML += `
+                    <div class="bg-gray-50 p-3 rounded border-b-2 ${netFlow >= 0 ? 'border-green-400' : 'border-red-400'}">
+                        <div class="font-medium text-gray-800 mb-1">هفته ${week}</div>
+                        <div class="text-xs text-gray-600 grid grid-cols-2 gap-1">
+                            <div>واریز: ${(data.deposits / 1000000).toFixed(1)}M</div>
+                            <div>برداشت: ${(data.withdrawals / 1000000).toFixed(1)}M</div>
+                            <div class="${flowClass} col-span-2">خالص: ${(netFlow / 1000000).toFixed(1)}M</div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            document.getElementById('monthlyBehaviorContent').innerHTML = monthlyHTML;
+            document.getElementById('weeklyBehaviorContent').innerHTML = weeklyHTML;
+            
+            createMonthlyComparisonChart(monthlyData);
+        }
+        
+        function createMonthlyComparisonChart(monthlyData) {
+            const ctx = document.getElementById('monthlyComparisonChart').getContext('2d');
+            const monthNames = ['', 'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 
+                               'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
+            
+            const labels = [];
+            const deposits = [];
+            const withdrawals = [];
+            
+            Object.keys(monthlyData).sort((a, b) => a - b).forEach(month => {
+                labels.push(monthNames[month] || 'ماه ' + month);
+                deposits.push((monthlyData[month].deposits / 1000000).toFixed(1));
+                withdrawals.push((monthlyData[month].withdrawals / 1000000).toFixed(1));
+            });
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'واریزی (میلیون ریال)',
+                        data: deposits,
+                        backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                        borderColor: 'rgb(16, 185, 129)',
+                        borderWidth: 1
+                    }, {
+                        label: 'برداشتی (میلیون ریال)',
+                        data: withdrawals,
+                        backgroundColor: 'rgba(239, 68, 68, 0.7)',
+                        borderColor: 'rgb(239, 68, 68)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+        
+        function displayTopRecipients(transactions) {
+            const recipients = {};
+            
+            transactions.forEach(t => {
+                if (t.withdrawal > 0) {
+                    const desc = t.description || 'نامشخص';
+                    if (!recipients[desc]) {
+                        recipients[desc] = { total: 0, count: 0 };
+                    }
+                    recipients[desc].total += t.withdrawal;
+                    recipients[desc].count += 1;
+                }
+            });
+            
+            const sortedRecipients = Object.entries(recipients)
+                .sort((a, b) => b[1].total - a[1].total)
+                .slice(0, 10);
+            
+            let recipientsHTML = '';
+            sortedRecipients.forEach(([ desc, data], index) => {
+                const bgColor = index < 3 ? 'bg-red-100' : 'bg-white';
+                const icon = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`;
+                
+                recipientsHTML += `
+                    <div class="${bgColor} p-3 rounded-lg shadow-sm border border-gray-200">
+                        <div class="flex justify-between items-center mb-2">
+                            <div class="font-medium text-gray-800">${icon} ${desc}</div>
+                        </div>
+                        <div class="text-sm text-gray-600 space-y-1">
+                            <div>💸 مبلغ کل: <span class="font-bold text-red-600">${(data.total / 1000000).toFixed(2)} میلیون ریال</span></div>
+                            <div>🔢 تعداد تراکنش: ${data.count}</div>
+                            <div>📊 میانگین هر تراکنش: ${(data.total / data.count / 1000000).toFixed(2)} میلیون</div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            document.getElementById('topRecipientsContent').innerHTML = recipientsHTML;
+            createRecipientsChart(sortedRecipients);
+        }
+        
+        function createRecipientsChart(recipients) {
+            const ctx = document.getElementById('recipientsChart').getContext('2d');
+            
+            const labels = recipients.map(r => r[0].length > 15 ? r[0].substring(0, 15) + '...' : r[0]);
+            const data = recipients.map(r => (r[1].total / 1000000).toFixed(1));
+            
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: [
+                            '#DC2626', '#EF4444', '#F87171', '#FCA5A5', '#FECACA',
+                            '#FEE2E2', '#DC2626', '#EF4444', '#F87171', '#FCA5A5'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                font: { size: 10 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function displayTopSources(transactions) {
+            const sources = {};
+            
+            transactions.forEach(t => {
+                if (t.deposit > 0) {
+                    const desc = t.description || 'نامشخص';
+                    if (!sources[desc]) {
+                        sources[desc] = { total: 0, count: 0 };
+                    }
+                    sources[desc].total += t.deposit;
+                    sources[desc].count += 1;
+                }
+            });
+            
+            const sortedSources = Object.entries(sources)
+                .sort((a, b) => b[1].total - a[1].total)
+                .slice(0, 10);
+            
+            let sourcesHTML = '';
+            sortedSources.forEach(([desc, data], index) => {
+                const bgColor = index < 3 ? 'bg-green-100' : 'bg-white';
+                const icon = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`;
+                
+                sourcesHTML += `
+                    <div class="${bgColor} p-3 rounded-lg shadow-sm border border-gray-200">
+                        <div class="flex justify-between items-center mb-2">
+                            <div class="font-medium text-gray-800">${icon} ${desc}</div>
+                        </div>
+                        <div class="text-sm text-gray-600 space-y-1">
+                            <div>💰 مبلغ کل: <span class="font-bold text-green-600">${(data.total / 1000000).toFixed(2)} میلیون ریال</span></div>
+                            <div>🔢 تعداد تراکنش: ${data.count}</div>
+                            <div>📊 میانگین هر تراکنش: ${(data.total / data.count / 1000000).toFixed(2)} میلیون</div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            document.getElementById('topSourcesContent').innerHTML = sourcesHTML;
+            createSourcesChart(sortedSources);
+        }
+        
+        function createSourcesChart(sources) {
+            const ctx = document.getElementById('sourcesChart').getContext('2d');
+            
+            const labels = sources.map(s => s[0].length > 15 ? s[0].substring(0, 15) + '...' : s[0]);
+            const data = sources.map(s => (s[1].total / 1000000).toFixed(1));
+            
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: [
+                            '#059669', '#10B981', '#34D399', '#6EE7B7', '#A7F3D0',
+                            '#D1FAE5', '#059669', '#10B981', '#34D399', '#6EE7B7'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                font: { size: 10 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function displayProfessionalInsights(transactions) {
+            const totalDeposits = transactions.reduce((sum, t) => sum + (t.deposit || 0), 0);
+            const totalWithdrawals = transactions.reduce((sum, t) => sum + (t.withdrawal || 0), 0);
+            const avgDeposit = totalDeposits / transactions.filter(t => t.deposit > 0).length;
+            const avgWithdrawal = totalWithdrawals / transactions.filter(t => t.withdrawal > 0).length;
+            const netFlow = totalDeposits - totalWithdrawals;
+            const savingsRate = ((netFlow / totalDeposits) * 100).toFixed(1);
+            
+            const highestTransaction = transactions.reduce((max, t) => 
+                (t.deposit > max || t.withdrawal > max) ? Math.max(t.deposit, t.withdrawal) : max, 0);
+            const lowestBalance = transactions.reduce((min, t) => 
+                t.balance < min ? t.balance : min, Infinity);
+            const highestBalance = transactions.reduce((max, t) => 
+                t.balance > max ? t.balance : max, 0);
+            
+            const morningTrans = transactions.filter(t => t.hour >= 6 && t.hour < 12).length;
+            const afternoonTrans = transactions.filter(t => t.hour >= 12 && t.hour < 18).length;
+            const eveningTrans = transactions.filter(t => t.hour >= 18 && t.hour < 24).length;
+            const nightTrans = transactions.filter(t => t.hour >= 0 && t.hour < 6).length;
+            
+            const insights = [
+                {
+                    title: '💰 کل واریزی‌ها',
+                    value: `${(totalDeposits / 1000000).toFixed(2)} میلیون ریال`,
+                    desc: `میانگین: ${(avgDeposit / 1000000).toFixed(2)}M`,
+                    color: 'green'
+                },
+                {
+                    title: '💸 کل برداشت‌ها',
+                    value: `${(totalWithdrawals / 1000000).toFixed(2)} میلیون ریال`,
+                    desc: `میانگین: ${(avgWithdrawal / 1000000).toFixed(2)}M`,
+                    color: 'red'
+                },
+                {
+                    title: '📊 جریان خالص',
+                    value: `${(netFlow / 1000000).toFixed(2)} میلیون ریال`,
+                    desc: netFlow >= 0 ? '✅ مثبت - پس‌انداز دارید' : '⚠️ منفی - هزینه بیشتر از درآمد',
+                    color: netFlow >= 0 ? 'green' : 'red'
+                },
+                {
+                    title: '📈 نرخ پس‌انداز',
+                    value: `${savingsRate}%`,
+                    desc: savingsRate > 20 ? '🌟 عالی' : savingsRate > 10 ? '👍 خوب' : '⚠️ نیاز به بهبود',
+                    color: 'purple'
+                },
+                {
+                    title: '🔝 بالاترین تراکنش',
+                    value: `${(highestTransaction / 1000000).toFixed(2)} میلیون`,
+                    desc: 'بزرگترین تراکنش در دوره',
+                    color: 'blue'
+                },
+                {
+                    title: '💎 بالاترین موجودی',
+                    value: `${(highestBalance / 1000000).toFixed(2)} میلیون`,
+                    desc: 'بیشترین مانده حساب',
+                    color: 'green'
+                },
+                {
+                    title: '⚠️ کمترین موجودی',
+                    value: `${(lowestBalance / 1000000).toFixed(2)} میلیون`,
+                    desc: 'کمترین مانده حساب',
+                    color: 'red'
+                },
+                {
+                    title: '🕐 ساعات فعالیت',
+                    value: afternoonTrans > morningTrans ? 'بعدازظهر' : 'صبح',
+                    desc: `صبح: ${morningTrans}, ظهر: ${afternoonTrans}, شب: ${eveningTrans + nightTrans}`,
+                    color: 'indigo'
+                },
+                {
+                    title: '🎯 الگوی رفتاری',
+                    value: savingsRate > 15 ? 'پس‌انداز کننده' : savingsRate > 0 ? 'متعادل' : 'خرج کننده',
+                    desc: `بر اساس ${transactions.length} تراکنش`,
+                    color: 'violet'
+                }
+            ];
+            
+            let insightsHTML = '';
+            insights.forEach(insight => {
+                insightsHTML += `
+                    <div class="bg-white p-4 rounded-lg shadow-sm border-t-4 border-${insight.color}-500">
+                        <div class="text-sm font-medium text-gray-600 mb-2">${insight.title}</div>
+                        <div class="text-lg font-bold text-${insight.color}-600 mb-1">${insight.value}</div>
+                        <div class="text-xs text-gray-500">${insight.desc}</div>
+                    </div>
+                `;
+            });
+            
+            document.getElementById('professionalInsights').innerHTML = insightsHTML;
         }
 
         function downloadSample() {
