@@ -135,6 +135,48 @@
                 </div>
             </div>
             
+
+            <!-- Top Business Partners Section -->
+            <div class="bg-gradient-to-r from-purple-50 to-indigo-100 p-6 rounded-lg mb-6">
+                <h3 class="text-xl font-bold text-purple-800 mb-4">🤝 برترین شرکای تجاری (پیشنهادی برای بازاریابی)</h3>
+                <p class="text-sm text-gray-600 mb-4">
+                    شرکای تجاری بر اساس تکرار تراکنش‌ها و حجم مبادلات رتبه‌بندی شده‌اند
+                    <span class="font-medium text-purple-700">(امتیاز = 60% تکرار + 40% حجم)</span>
+                </p>
+                
+                <div class="grid grid-cols-1 gap-4 mb-6" id="topBusinessPartnersContent">
+                    <!-- Will be filled by JavaScript -->
+                </div>
+                
+                <div class="bg-white p-4 rounded-lg shadow">
+                    <h4 class="font-semibold text-gray-800 mb-3">📊 نمودار امتیاز بازاریابی شرکا</h4>
+                    <canvas id="businessPartnersChart" height="300"></canvas>
+                </div>
+                
+                <div class="mt-4 grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+                    <div class="bg-purple-100 p-3 rounded-lg text-center">
+                        <div class="font-bold text-purple-800 text-lg">⭐ VIP</div>
+                        <div class="text-purple-700 text-xs">امتیاز 80-100</div>
+                        <div class="text-purple-600 text-xs mt-1">شرکای استراتژیک</div>
+                    </div>
+                    <div class="bg-blue-100 p-3 rounded-lg text-center">
+                        <div class="font-bold text-blue-800 text-lg">🔵 کلیدی</div>
+                        <div class="text-blue-700 text-xs">امتیاز 60-79</div>
+                        <div class="text-blue-600 text-xs mt-1">مشتریان مهم</div>
+                    </div>
+                    <div class="bg-green-100 p-3 rounded-lg text-center">
+                        <div class="font-bold text-green-800 text-lg">🟢 مهم</div>
+                        <div class="text-green-700 text-xs">امتیاز 40-59</div>
+                        <div class="text-green-600 text-xs mt-1">فرصت رشد</div>
+                    </div>
+                    <div class="bg-gray-100 p-3 rounded-lg text-center">
+                        <div class="font-bold text-gray-800 text-lg">⚪ عادی</div>
+                        <div class="text-gray-700 text-xs">امتیاز زیر 40</div>
+                        <div class="text-gray-600 text-xs mt-1">تماس معمولی</div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Top Recipients Analysis -->
             <div class="bg-gradient-to-r from-red-50 to-pink-100 p-6 rounded-lg mb-6">
                 <h3 class="text-xl font-bold text-red-800 mb-4">💸 بیشترین برداشت‌ها (دریافت‌کنندگان)</h3>
@@ -1580,6 +1622,9 @@
                     const timeParts = time.toString().split(':');
                     const hour = timeParts.length > 0 ? parseInt(timeParts[0]) : 12;
                     
+                    const partnerName = extractPartnerName(description);
+                    const category = categorizeTransaction(description, withdrawal > 0);
+                    
                     transactions.push({
                         rowNumber: rowNumber,
                         time: time,
@@ -1593,7 +1638,10 @@
                         month: month,
                         week: week,
                         hour: hour,
-                        account: description
+                        account: description,
+                        partnerName: partnerName,
+                        category: category,
+                        isDebit: withdrawal > 0
                     });
                 }
             }
@@ -1601,8 +1649,256 @@
             return transactions;
         }
         
+        function extractPartnerName(description) {
+            if (!description) return 'نامشخص';
+            
+            let cleaned = description.toString();
+            
+            cleaned = cleaned.replace(/POS[-\s]*/gi, '');
+            cleaned = cleaned.replace(/خرید\s+(حضوری|آنلاین|اینترنتی)\s*/gi, '');
+            cleaned = cleaned.replace(/پرداخت\s+/gi, '');
+            cleaned = cleaned.replace(/واریز\s+/gi, '');
+            cleaned = cleaned.replace(/برداشت\s+/gi, '');
+            cleaned = cleaned.replace(/انتقال\s+وجه\s+به\s*/gi, '');
+            cleaned = cleaned.replace(/انتقال\s+وجه\s+از\s*/gi, '');
+            cleaned = cleaned.replace(/ترمینال\s*:?\s*\d+/gi, '');
+            cleaned = cleaned.replace(/شماره\s*:?\s*\d+/gi, '');
+            cleaned = cleaned.replace(/رسید\s*:?\s*\d+/gi, '');
+            cleaned = cleaned.replace(/REF\s*:?\s*\d+/gi, '');
+            cleaned = cleaned.replace(/\d{2}:\d{2}(:\d{2})?/g, '');
+            cleaned = cleaned.trim().replace(/\s+/g, ' ');
+            
+            if (cleaned.length < 2) {
+                return description.substring(0, 30);
+            }
+            
+            return cleaned;
+        }
+        
+        function categorizeTransaction(description, isDebit) {
+            if (!isDebit) {
+                if (description.match(/حقوق|مزد|پاداش|عیدی|درآمد/i)) return 'salary';
+                return 'other';
+            }
+            
+            const desc = description.toLowerCase();
+            
+            if (desc.match(/رستوران|سوپرمارکت|نانوایی|کافه|فست\s*فود|پیتزا|کباب|غذا|قنادی|میوه|لبنیات/i)) {
+                return 'food';
+            }
+            if (desc.match(/بنزین|تاکسی|اتوبوس|پارکینگ|مترو|سوخت|حمل|سواری|اسنپ|تپسی/i)) {
+                return 'transport';
+            }
+            if (desc.match(/برق|گاز|آب|تلفن|اینترنت|قبض|موبایل|همراه/i)) {
+                return 'utilities';
+            }
+            if (desc.match(/فروشگاه|خرید|مول|بازار|آنلاین|لباس|پوشاک|کفش/i)) {
+                return 'shopping';
+            }
+            if (desc.match(/سینما|تئاتر|پارک|سفر|هتل|تفریح|ورزش|باشگاه/i)) {
+                return 'entertainment';
+            }
+            if (desc.match(/بیمارستان|داروخانه|دکتر|آزمایش|درمان|دارو|پزشک/i)) {
+                return 'healthcare';
+            }
+            
+            return 'other';
+        }
+        
+        function analyzeTopBusinessPartners(transactions) {
+            const partners = {};
+            
+            transactions.forEach(t => {
+                const partner = t.partnerName || 'نامشخص';
+                
+                if (!partners[partner]) {
+                    partners[partner] = {
+                        name: partner,
+                        totalDebit: 0,
+                        totalCredit: 0,
+                        debitCount: 0,
+                        creditCount: 0,
+                        totalCount: 0,
+                        totalVolume: 0,
+                        avgTransaction: 0,
+                        firstDate: t.date,
+                        lastDate: t.date
+                    };
+                }
+                
+                const p = partners[partner];
+                
+                if (t.withdrawal > 0) {
+                    p.totalDebit += t.withdrawal;
+                    p.debitCount += 1;
+                }
+                if (t.deposit > 0) {
+                    p.totalCredit += t.deposit;
+                    p.creditCount += 1;
+                }
+                
+                p.totalCount += 1;
+                p.totalVolume = p.totalDebit + p.totalCredit;
+                p.lastDate = t.date;
+            });
+            
+            const partnersList = Object.values(partners);
+            
+            const maxFreq = Math.max(...partnersList.map(p => p.totalCount));
+            const maxVol = Math.max(...partnersList.map(p => p.totalVolume));
+            
+            partnersList.forEach(p => {
+                const freqScore = (p.totalCount / maxFreq) * 100;
+                const volScore = (p.totalVolume / maxVol) * 100;
+                
+                p.marketingScore = (freqScore * 0.6) + (volScore * 0.4);
+                p.avgTransaction = p.totalVolume / p.totalCount;
+                
+                if (p.marketingScore >= 80) {
+                    p.relationshipLevel = 'VIP';
+                    p.relationshipColor = 'purple';
+                    p.relationshipIcon = '⭐';
+                } else if (p.marketingScore >= 60) {
+                    p.relationshipLevel = 'کلیدی';
+                    p.relationshipColor = 'blue';
+                    p.relationshipIcon = '🔵';
+                } else if (p.marketingScore >= 40) {
+                    p.relationshipLevel = 'مهم';
+                    p.relationshipColor = 'green';
+                    p.relationshipIcon = '🟢';
+                } else {
+                    p.relationshipLevel = 'عادی';
+                    p.relationshipColor = 'gray';
+                    p.relationshipIcon = '⚪';
+                }
+            });
+            
+            return partnersList.sort((a, b) => b.marketingScore - a.marketingScore);
+        }
+        
+        function displayTopBusinessPartners(partners) {
+            const topPartners = partners.slice(0, 15);
+            
+            let partnersHTML = '';
+            
+            topPartners.forEach((partner, index) => {
+                const rank = index + 1;
+                const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}.`;
+                const bgColor = rank <= 3 ? `bg-${partner.relationshipColor}-50` : 'bg-white';
+                
+                partnersHTML += `<div class="${bgColor} p-4 rounded-lg shadow-md border-r-4 border-${partner.relationshipColor}-500 hover:shadow-lg transition">`;
+                partnersHTML += `<div class="flex justify-between items-start mb-3"><div class="flex-1">`;
+                partnersHTML += `<div class="font-bold text-gray-800 text-lg mb-1">${medal} ${partner.name}</div>`;
+                partnersHTML += `<div class="flex items-center gap-2 text-sm">`;
+                partnersHTML += `<span class="bg-${partner.relationshipColor}-100 text-${partner.relationshipColor}-800 px-2 py-1 rounded-full font-medium">`;
+                partnersHTML += `${partner.relationshipIcon} ${partner.relationshipLevel}</span>`;
+                partnersHTML += `<span class="text-gray-600">امتیاز بازاریابی: ${partner.marketingScore.toFixed(1)}</span>`;
+                partnersHTML += `</div></div></div>`;
+                
+                partnersHTML += `<div class="grid grid-cols-2 gap-3 text-sm">`;
+                partnersHTML += `<div class="bg-white p-2 rounded"><div class="text-gray-600 text-xs">کل تراکنش‌ها</div>`;
+                partnersHTML += `<div class="font-bold text-${partner.relationshipColor}-600">${partner.totalCount} مورد</div></div>`;
+                partnersHTML += `<div class="bg-white p-2 rounded"><div class="text-gray-600 text-xs">حجم کل</div>`;
+                partnersHTML += `<div class="font-bold text-${partner.relationshipColor}-600">${(partner.totalVolume / 1000000).toFixed(2)}M</div></div>`;
+                partnersHTML += `<div class="bg-white p-2 rounded"><div class="text-gray-600 text-xs">میانگین تراکنش</div>`;
+                partnersHTML += `<div class="font-bold text-gray-700">${(partner.avgTransaction / 1000000).toFixed(2)}M</div></div>`;
+                partnersHTML += `<div class="bg-white p-2 rounded"><div class="text-gray-600 text-xs">نوع ارتباط</div>`;
+                const relationType = partner.debitCount > 0 && partner.creditCount > 0 ? '🔄 دوطرفه' : 
+                                    partner.debitCount > 0 ? '📤 خرید' : '📥 فروش';
+                partnersHTML += `<div class="font-bold text-gray-700">${relationType}</div></div>`;
+                partnersHTML += `</div>`;
+                
+                partnersHTML += `<div class="mt-3 pt-3 border-t border-gray-200"><div class="text-xs text-gray-600 space-y-1">`;
+                if (partner.debitCount > 0) {
+                    partnersHTML += `<div>💸 پرداختی: ${(partner.totalDebit / 1000000).toFixed(2)}M (${partner.debitCount} مورد)</div>`;
+                }
+                if (partner.creditCount > 0) {
+                    partnersHTML += `<div>💰 دریافتی: ${(partner.totalCredit / 1000000).toFixed(2)}M (${partner.creditCount} مورد)</div>`;
+                }
+                partnersHTML += `<div>📅 آخرین تراکنش: ${partner.lastDate}</div>`;
+                partnersHTML += `</div></div>`;
+                
+                // Marketing recommendation
+                if (partner.relationshipLevel === 'VIP') {
+                    partnersHTML += `<div class="mt-3 bg-purple-50 p-2 rounded text-xs">`;
+                    partnersHTML += `<div class="font-medium text-purple-800 mb-1">🎯 توصیه بازاریابی:</div>`;
+                    partnersHTML += `<div class="text-purple-700">شریک استراتژیک - برنامه‌های وفاداری ویژه، تخفیفات اختصاصی، دسترسی زودهنگام به محصولات جدید</div>`;
+                    partnersHTML += `</div>`;
+                } else if (partner.relationshipLevel === 'کلیدی') {
+                    partnersHTML += `<div class="mt-3 bg-blue-50 p-2 rounded text-xs">`;
+                    partnersHTML += `<div class="font-medium text-blue-800 mb-1">💼 توصیه بازاریابی:</div>`;
+                    partnersHTML += `<div class="text-blue-700">مشتری کلیدی - ارسال پیشنهادات ویژه، دعوت به رویدادها، کمپین‌های هدفمند</div>`;
+                    partnersHTML += `</div>`;
+                } else if (partner.relationshipLevel === 'مهم') {
+                    partnersHTML += `<div class="mt-3 bg-green-50 p-2 rounded text-xs">`;
+                    partnersHTML += `<div class="font-medium text-green-800 mb-1">📈 توصیه بازاریابی:</div>`;
+                    partnersHTML += `<div class="text-green-700">مشتری بالقوه - فرصت افزایش تعامل با ایمیل مارکتینگ و پیشنهادات فصلی</div>`;
+                    partnersHTML += `</div>`;
+                }
+                
+                partnersHTML += `</div>`;
+            });
+            
+            document.getElementById('topBusinessPartnersContent').innerHTML = partnersHTML;
+            createBusinessPartnersChart(topPartners.slice(0, 10));
+        }
+        
+        function createBusinessPartnersChart(partners) {
+            const ctx = document.getElementById('businessPartnersChart').getContext('2d');
+            
+            const labels = partners.map(p => p.name.length > 20 ? `${p.name.substring(0, 20)}...` : p.name);
+            const scores = partners.map(p => p.marketingScore.toFixed(1));
+            const colors = partners.map(p => {
+                if (p.relationshipLevel === 'VIP') return '#9333EA';
+                if (p.relationshipLevel === 'کلیدی') return '#3B82F6';
+                if (p.relationshipLevel === 'مهم') return '#10B981';
+                return '#6B7280';
+            });
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'امتیاز بازاریابی',
+                        data: scores,
+                        backgroundColor: colors,
+                        borderColor: colors.map(c => c),
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        title: {
+                            display: true,
+                            text: 'رتبه‌بندی شرکای تجاری بر اساس امتیاز بازاریابی',
+                            font: { size: 14 }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'امتیاز (از 100)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
         function displayComprehensiveAnalysis(transactions) {
+            const businessPartners = analyzeTopBusinessPartners(transactions);
+            
             displayMonthlyWeeklyBehavior(transactions);
+            displayTopBusinessPartners(businessPartners);
             displayTopRecipients(transactions);
             displayTopSources(transactions);
             displayProfessionalInsights(transactions);
@@ -2064,23 +2360,8 @@
             };
 
             transactions.forEach(transaction => {
-                let category = 'other';
-                const description = transaction.description.toLowerCase();
-                const account = transaction.account.toLowerCase();
-                
-                for (const [cat, keywords] of Object.entries(categoryRules)) {
-                    if (keywords.some(keyword => 
-                        description.includes(keyword) || account.includes(keyword)
-                    )) {
-                        category = cat;
-                        break;
-                    }
-                }
-                
-                categorized[category].push({
-                    ...transaction,
-                    category: category
-                });
+                const category = transaction.category || 'other';
+                categorized[category].push(transaction);
             });
 
             return categorized;

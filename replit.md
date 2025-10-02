@@ -41,3 +41,12 @@ The application runs as a static website on port 5000 using Python's built-in HT
   - ✅ Fixed sample file download functionality
   - ✅ Enhanced UI with comprehensive analysis section
   - ✅ Added interactive charts for all analysis categories
+- 2025-10-02: Fixed analyses and added Top Business Partners feature:
+  - ✅ Fixed partner name extraction (removed POS prefixes, terminals, timestamps)
+  - ✅ Fixed categorization to only count debits for spending categories
+  - ✅ Added Top Business Partners analysis with frequency + volume scoring
+  - ✅ Implemented marketing score system (60% frequency + 40% volume)
+  - ✅ Added relationship levels: VIP (80-100), کلیدی (60-79), مهم (40-59), عادی (<40)
+  - ✅ Created marketing recommendations for each partner type
+  - ✅ Added horizontal bar chart showing marketing scores
+  - ✅ Displays top 15 partners with detailed metrics and relationship analysis
